@@ -2590,10 +2590,7 @@ export interface SprintBoard {
   backlogTotal: number
   /** Unsprinted tickets held out of the backlog. Only `wrongStatus` is counted now. */
   backlogSkipped: { noEstimate: number; noAccountable: number; wrongStatus: number }
-  /**
-   * Tickets carrying this sprint's number that the board does not show - in practice the
-   * ones In Review - so it can admit they exist rather than quietly showing a shorter column.
-   */
+  /** Always 0 since 2026-11-30: the board shows every ticket in the sprint. */
   hiddenInSprint: number
   totals: {
     engineers: number; tickets: number; capacity: number; estHours: number

@@ -74,8 +74,11 @@ const NEW_TAB = { target: '_blank' as const, rel: 'noopener', draggable: false }
  */
 const BACKLOG_LIMIT = 400
 
-/** The terminal status. A card in it counts as done in a column's tally. */
-const DONE = 'Complete'
+/**
+ * Delivered work: counted as done in a column's tally and costing no capacity. Mirrors
+ * DELIVERED_STATUSES on the server. Every status is SHOWN on the board (2026-11-30).
+ */
+const DELIVERED = new Set(['Complete', 'In Review'])
 
 /** Two decimal places: the same rounding `money()` applies on the server. */
 const money = (n: number): number => Math.round(n * 100) / 100
@@ -101,8 +104,10 @@ function recomputed(board: SprintBoard): SprintBoard {
     const estHours = money(c.tickets.reduce((a, t) => a + (t.estHours || 0), 0))
     const loggedHours = money(c.tickets.reduce((a, t) => a + (t.loggedHours || 0), 0))
     // Capacity is spent by what is LEFT, not by the whole estimate: see remainingHoursOf.
-    const remainingHours = money(c.tickets.reduce((a, t) => a + (remainingHoursOf(t) || 0), 0))
-    const done = c.tickets.filter(t => t.status === DONE).length
+    // Delivered cards cost nothing: there is no work left on them this sprint.
+    const remainingHours = money(c.tickets.reduce((a, t) =>
+      a + (DELIVERED.has(t.status) ? 0 : (remainingHoursOf(t) || 0)), 0))
+    const done = c.tickets.filter(t => DELIVERED.has(t.status)).length
 
     totalEst += estHours
     totalLogged += loggedHours
@@ -746,13 +751,6 @@ export default function Sprints() {
   const dash = <span className="muted">-</span>
   const templateRoster = !!board?.rosterIsTemplate
 
-  /*
-   * Work carrying this sprint's number that the board does not show: tickets In Review.
-   * A number silently missing from a sprint is the kind of thing you find out about
-   * late, so it is stated, with somewhere to go.
-   */
-  const offBoard = board?.hiddenInSprint || 0
-
   const backlogRaw = useMemo(() => board?.backlog || [], [board])
 
   /*
@@ -1139,25 +1137,9 @@ export default function Sprints() {
             <div className="kpi">
               <p className="kpi__k">Logged so far</p>
               <p className="kpi__v">{formatHours(board.totals.loggedHours)}</p>
-              <p className="kpi__n">{board.totals.done} complete</p>
+              <p className="kpi__n">{board.totals.done} done</p>
             </div>
           </div>
-
-          {/*
-              Work in this sprint that the board does not show. Brandon's rule: the sprint
-              view has strict entry conditions, and a ticket that fails them - not
-              Engineer-Ready, or nobody responsible for it - is not shown here even though
-              it carries the sprint number. It is still on the tickets board, which is
-              where this points, because a silently missing ticket in a capacity plan is
-              worse than a shorter list with a note under it.
-          */}
-          {offBoard > 0 && (
-            <p className="board2__notice">
-              {offBoard} ticket{offBoard === 1 ? '' : 's'} in {sprintLabel(sprint)}{' '}
-              {offBoard === 1 ? 'is' : 'are'} In Review and not shown here.{' '}
-              <Link className="inlink" to="/tickets">Find them on the tickets board</Link>.
-            </p>
-          )}
 
           <div className="pipe sprint">
             {/*
