@@ -5,7 +5,6 @@ import {
   OPEN_PHASES, type Deal, type Pipeline, type PipelineColumn,
 } from '../api'
 import CrmNav from '../components/CrmNav'
-import DealEditor from '../components/DealEditor'
 import OwnerScope, { ScopeNote, useScope } from '../components/OwnerScope'
 import { useSession } from '../session'
 
@@ -104,7 +103,6 @@ export default function CrmPipeline() {
   const [, , ownerId] = useScope()
   const [state, setState] = useState<State>({ phase: 'loading' })
   const [search, setSearch] = useState('')
-  const [openDeal, setOpenDeal] = useState<{ companyId: string; companyName: string; entryId: string } | null>(null)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
@@ -156,14 +154,6 @@ export default function CrmPipeline() {
       annual: acc.annual + (c.annualValue || 0),
     }), { count: 0, mrr: 0, weighted: 0, annual: 0 })
   }, [shown])
-
-  const selected: Deal | null = useMemo(() => {
-    if (!d || !openDeal) return null
-    for (const col of d.columns) {
-      for (const deal of col.rows) if (deal.entryId === openDeal.entryId) return deal
-    }
-    return null
-  }, [d, openDeal])
 
   /** Move a deal's phase: from the select, or from a drop. */
   const movePhase = useCallback((deal: Deal, phase: string) => {
@@ -280,19 +270,6 @@ export default function CrmPipeline() {
           {notice && <p className="board2__notice" role="status">{notice}</p>}
           {failure && <p className="editcard__err" role="alert">{failure}</p>}
 
-          {selected && openDeal && (
-            <DealEditor
-              companyId={openDeal.companyId}
-              companyName={openDeal.companyName}
-              deal={selected}
-              lossReasons={d.lossReasons}
-              sources={d.sources}
-              onSaved={() => load(ownerId)}
-              onDeleted={() => { setOpenDeal(null); setNotice('Deal deleted.'); load(ownerId) }}
-              onClose={() => setOpenDeal(null)}
-            />
-          )}
-
           {totals.count === 0 ? (
             <div className="callout callout--plain">
               <p className="callout__title">
@@ -350,7 +327,6 @@ export default function CrmPipeline() {
                       className="dcard"
                       key={deal.entryId}
                       draggable={mayEdit && !busy}
-                      data-on={openDeal && openDeal.entryId === deal.entryId ? '' : undefined}
                       data-drag={dragging && dragging.entryId === deal.entryId ? '' : undefined}
                       data-busy={busy === deal.entryId ? '' : undefined}
                       onDragStart={e => {
@@ -364,12 +340,9 @@ export default function CrmPipeline() {
                     >
                       <p className="dcard__title">
                         <span className="dotc" data-c={deal.confidence} title={`${deal.confidence} confidence`} />
-                        <button type="button" className="rowlink__btn"
-                          onClick={() => setOpenDeal({
-                            companyId: deal.companyId, companyName: deal.companyName, entryId: deal.entryId,
-                          })}>
+                        <Link className="rowlink__btn" to={`/clients/${deal.companyId}/deals/${deal.entryId}`}>
                           {deal.title}
-                        </button>
+                        </Link>
                       </p>
                       <p className="dcard__co">
                         <Link className="inlink" to={`/clients/${deal.companyId}`}>{deal.companyName}</Link>

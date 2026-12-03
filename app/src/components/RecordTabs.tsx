@@ -69,7 +69,7 @@ export default function RecordTabs({
   const { can } = useSession()
   const base = `/clients/${companyId}`
   // Everything after the record's own path, minus slashes: '' | 'deals' | 'tickets' | …
-  const here = pathname.startsWith(base) ? pathname.slice(base.length).replace(/\//g, '') : ''
+  const here = pathname.startsWith(base) ? (pathname.slice(base.length).split('/').filter(Boolean)[0] || '') : ''
 
   const shown = TABS.filter(t => (!t.when || t.when(categories)) && (!t.needs || can(t.needs)))
 

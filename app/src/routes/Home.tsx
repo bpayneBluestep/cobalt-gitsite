@@ -52,7 +52,7 @@ function mins(total: number): string {
 /** Where a line of the urgency list goes when you click it. */
 function owedHref(o: OwedItem): string {
   if (o.kind === 'ticket') return `/tickets/${o.entryId}`
-  if (o.kind === 'deal') return `/clients/${o.companyId}/deals`
+  if (o.kind === 'deal') return `/clients/${o.companyId}/deals/${o.entryId}`
   return `/clients/${o.companyId}`
 }
 
@@ -439,7 +439,7 @@ export default function Home() {
                     <div className="hrow__main">
                       <p className="hrow__title">
                         <span className="dotc" data-c={deal.confidence} title={`${deal.confidence} confidence`} />
-                        <Link className="inlink" to={`/clients/${deal.companyId}/deals`}>{deal.title}</Link>
+                        <Link className="inlink" to={`/clients/${deal.companyId}/deals/${deal.entryId}`}>{deal.title}</Link>
                       </p>
                       <p className="hrow__meta">
                         <span className="pill">{deal.phase}</span>

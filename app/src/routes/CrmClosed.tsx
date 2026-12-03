@@ -5,7 +5,6 @@ import {
   type ClosedDeals, type Deal,
 } from '../api'
 import CrmNav from '../components/CrmNav'
-import DealEditor from '../components/DealEditor'
 import OwnerScope, { ScopeNote, useScope } from '../components/OwnerScope'
 import { useSession } from '../session'
 
@@ -46,7 +45,6 @@ export default function CrmClosed() {
   const [tab, setTab] = useState<Tab>('')
   const [search, setSearch] = useState('')
   const [state, setState] = useState<State>({ phase: 'loading' })
-  const [openDeal, setOpenDeal] = useState<{ companyId: string; companyName: string; entryId: string } | null>(null)
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState('')
@@ -83,10 +81,6 @@ export default function CrmClosed() {
         .some(v => String(v || '').toLowerCase().includes(q)))
   }, [d, search])
 
-  const selected: Deal | null = useMemo(() => {
-    if (!d || !openDeal) return null
-    return d.rows.find(deal => deal.entryId === openDeal.entryId) || null
-  }, [d, openDeal])
 
   /**
    * Tick the box the phase already implies.
@@ -205,18 +199,6 @@ export default function CrmClosed() {
             </p>
           )}
 
-          {selected && openDeal && (
-            <DealEditor
-              companyId={openDeal.companyId}
-              companyName={openDeal.companyName}
-              deal={selected}
-              lossReasons={d.lossReasons}
-              sources={[]}
-              onSaved={() => load(ownerId, tab)}
-              onDeleted={() => { setOpenDeal(null); setNotice('Deal deleted.'); load(ownerId, tab) }}
-              onClose={() => setOpenDeal(null)}
-            />
-          )}
 
           {/* Why we lose, over the filtered set. Only when there is something to explain. */}
           {d.byReason.length > 0 && tab !== 'Won' && (
@@ -264,12 +246,9 @@ export default function CrmClosed() {
                   {rows.map(deal => (
                     <tr key={deal.entryId}>
                       <th scope="row">
-                        <button type="button" className="rowlink__btn"
-                          onClick={() => setOpenDeal({
-                            companyId: deal.companyId, companyName: deal.companyName, entryId: deal.entryId,
-                          })}>
+                        <Link className="rowlink__btn" to={`/clients/${deal.companyId}/deals/${deal.entryId}`}>
                           {deal.title}
-                        </button>
+                        </Link>
                       </th>
                       <td>
                         <Link className="inlink" to={`/clients/${deal.companyId}`}>{deal.companyName}</Link>

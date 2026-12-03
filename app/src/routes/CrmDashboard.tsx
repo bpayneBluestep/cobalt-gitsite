@@ -252,7 +252,7 @@ export default function CrmDashboard() {
                           </td>
                           <th scope="row">
                             <Link className="inlink"
-                              to={f.kind === 'deal' ? `/clients/${f.companyId}/deals` : `/clients/${f.companyId}`}>
+                              to={f.kind === 'deal' ? `/clients/${f.companyId}/deals/${f.entryId}` : `/clients/${f.companyId}`}>
                               {f.kind === 'deal' ? f.title : f.companyName}
                             </Link>
                             {f.kind === 'deal'

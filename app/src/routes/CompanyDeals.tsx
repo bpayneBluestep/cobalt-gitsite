@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ApiError, getDeals, formatMoney, formatMonth,
   type Deal,
@@ -26,13 +27,13 @@ type State =
   | { phase: 'error'; error: ApiError }
 
 /** One row. Compact, because a company usually has few and they are all in view. */
-function DealRow({ deal, onOpen }: { deal: Deal; onOpen: () => void }) {
+function DealRow({ deal }: { deal: Deal }) {
   return (
     <li className="cdeal" data-open={deal.isOpen ? '' : undefined}>
       <div className="cdeal__main">
         <p className="cdeal__title">
           <span className="dotc" data-c={deal.confidence} title={`${deal.confidence} confidence`} />
-          <button type="button" className="rowlink__btn" onClick={onOpen}>{deal.title}</button>
+          <Link className="rowlink__btn" to={`/clients/${deal.companyId}/deals/${deal.entryId}`}>{deal.title}</Link>
         </p>
         <p className="cdeal__meta">
           {deal.isOpen ? (
@@ -89,7 +90,6 @@ export default function CompanyDeals() {
   const mayEdit = can('editDeals')
 
   const [state, setState] = useState<State>({ phase: 'loading' })
-  const [openId, setOpenId] = useState('')
   const [creating, setCreating] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -113,7 +113,6 @@ export default function CompanyDeals() {
   const rows = state.phase === 'ready' ? state.rows : []
   const open = useMemo(() => rows.filter(d => d.isOpen), [rows])
   const closed = useMemo(() => rows.filter(d => !d.isOpen), [rows])
-  const selected = useMemo(() => rows.find(d => d.entryId === openId) || null, [rows, openId])
 
   return (
     <>
@@ -148,25 +147,12 @@ export default function CompanyDeals() {
             />
           )}
 
-          {selected && (
-            <DealEditor
-              companyId={id}
-              companyName={company.name}
-              deal={selected}
-              lossReasons={state.lossReasons}
-              sources={state.sources}
-              onSaved={load}
-              onDeleted={() => { setOpenId(''); setNotice('Deal deleted.'); load() }}
-              onClose={() => setOpenId('')}
-            />
-          )}
-
           <section className="panel">
             <header className="panel__head">
               <h2>Open</h2>
               <span className="panel__n">{open.length}</span>
               {mayEdit && !creating && (
-                <button type="button" className="btn btn--sm" onClick={() => { setOpenId(''); setCreating(true) }}>
+                <button type="button" className="btn btn--sm" onClick={() => setCreating(true)}>
                   New deal
                 </button>
               )}
@@ -182,8 +168,7 @@ export default function CompanyDeals() {
             ) : (
               <ul className="cdeals">
                 {open.map(deal => (
-                  <DealRow key={deal.entryId} deal={deal}
-                    onOpen={() => { setCreating(false); setOpenId(deal.entryId) }} />
+                  <DealRow key={deal.entryId} deal={deal} />
                 ))}
               </ul>
             )}
@@ -197,8 +182,7 @@ export default function CompanyDeals() {
               </header>
               <ul className="cdeals">
                 {closed.map(deal => (
-                  <DealRow key={deal.entryId} deal={deal}
-                    onOpen={() => { setCreating(false); setOpenId(deal.entryId) }} />
+                  <DealRow key={deal.entryId} deal={deal} />
                 ))}
               </ul>
             </section>

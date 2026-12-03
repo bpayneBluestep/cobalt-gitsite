@@ -238,7 +238,7 @@ export default function CrmFollowUps() {
                         <div className="fu__main">
                           <p className="fu__title">
                             {r.kind === 'deal' ? (
-                              <Link className="inlink" to={`/clients/${r.companyId}/deals`}>{r.title}</Link>
+                              <Link className="inlink" to={`/clients/${r.companyId}/deals/${r.entryId}`}>{r.title}</Link>
                             ) : (
                               <Link className="inlink" to={`/clients/${r.companyId}`}>{r.companyName}</Link>
                             )}

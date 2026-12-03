@@ -20,6 +20,7 @@ import CrmPipeline from './routes/CrmPipeline'
 import CrmClosed from './routes/CrmClosed'
 import CrmFollowUps from './routes/CrmFollowUps'
 import CompanyDeals from './routes/CompanyDeals'
+import CompanyDeal from './routes/CompanyDeal'
 import CrmProspecting from './routes/CrmProspecting'
 import CsQueue from './routes/CsQueue'
 import CsSurveys from './routes/CsSurveys'
@@ -315,6 +316,11 @@ function Shell() {
               <Route
                 path="deals"
                 element={<Guarded needs="viewDeals" what="This company’s deals"><CompanyDeals /></Guarded>}
+              />
+              {/* One deal on its own page, so it has a link you can bookmark or share. */}
+              <Route
+                path="deals/:entryId"
+                element={<Guarded needs="viewDeals" what="This deal"><CompanyDeal /></Guarded>}
               />
               <Route
                 path="tickets"
