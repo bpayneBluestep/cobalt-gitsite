@@ -36,6 +36,18 @@ export const REC_AUDIO_BITS = 64_000        // speech, not music
 export const REC_MAX_WIDTH = 1280
 export const REC_FPS = 10
 
+/**
+ * Capture profiles. `ticket` is the tuned-for-size setting above, unchanged. `public` is
+ * for Resources → Videos, which people outside BlueStep watch: smoother (15 fps) and
+ * sharper (up to 1080p), at ~900 kbps, which is about 9 minutes in 64 MB. It has no
+ * narration recorder, because public videos have no transcript.
+ */
+export type RecProfile = 'ticket' | 'public'
+export const REC_PROFILES: Record<RecProfile, { maxWidth: number; fps: number; videoBits: number; narration: boolean }> = {
+  ticket: { maxWidth: REC_MAX_WIDTH, fps: REC_FPS, videoBits: REC_VIDEO_BITS, narration: true },
+  public: { maxWidth: 1920, fps: 15, videoBits: 900_000, narration: false },
+}
+
 /** Fallback ceiling, used only until `wesleyStatus` reports the server's real one. */
 export const REC_DEFAULT_BUDGET = 64 * 1024 * 1024
 
@@ -51,6 +63,8 @@ export interface RecResult {
   audioNote: string
   /** True when recording was stopped because it reached the size budget, not by the user. */
   stoppedForSize: boolean
+  /** Whether a microphone was captured into the video at all. */
+  hasMic: boolean
 }
 
 export interface Recording {
@@ -110,13 +124,15 @@ export async function startRecording(
   onDone: (result: RecResult) => void,
   onTick: (progress: RecProgress) => void,
   budget: number = REC_DEFAULT_BUDGET,
+  profile: RecProfile = 'ticket',
 ): Promise<Recording> {
+  const cap$ = REC_PROFILES[profile]
   // Constraints, not just bitrate. Asking the browser for fewer, smaller frames is what
   // makes a low bitrate look fine: throttling bits alone just produces a mushy 1080p.
   const display = await navigator.mediaDevices.getDisplayMedia({
     video: {
-      width: { max: REC_MAX_WIDTH },
-      frameRate: { ideal: REC_FPS, max: REC_FPS + 5 },
+      width: { max: cap$.maxWidth },
+      frameRate: { ideal: cap$.fps, max: cap$.fps + 5 },
     },
   })
 
@@ -137,13 +153,14 @@ export async function startRecording(
   micTracks.forEach(t => combined.addTrack(t))
   const videoRec = new MediaRecorder(combined, {
     mimeType: vMime,
-    videoBitsPerSecond: REC_VIDEO_BITS,
+    videoBitsPerSecond: cap$.videoBits,
     audioBitsPerSecond: REC_AUDIO_BITS,
   })
 
   // The separate capture. See the header: cloning the track above does not work.
+  // Public videos have no transcript, so they skip it and run one recorder.
   let audioStream: MediaStream | null = null
-  if (micTracks.length) {
+  if (micTracks.length && cap$.narration) {
     try { audioStream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { audioStream = null }
   }
   const aMime = audioMime()
@@ -204,6 +221,7 @@ export async function startRecording(
         ? ''
         : (audioRec ? 'the microphone recorder produced no audio' : 'no microphone was available'),
       stoppedForSize: hitBudget,
+      hasMic: micTracks.length > 0,
     })
   }
 

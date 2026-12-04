@@ -252,6 +252,11 @@ export default function Resources() {
 
           {landing && (
             <div className="res-tiles">
+              <Link className="res-tile res-tile--videos" to="/resources/videos">
+                <span className="res-tile__name">Videos</span>
+                <span className="res-tile__blurb">Screen recordings with a public link to send anyone</span>
+                <span className="res-tile__n">Record or upload</span>
+              </Link>
               {tiles.map(c => {
                 const n = rows.filter(r => inCategory(r, c)).length
                 return (

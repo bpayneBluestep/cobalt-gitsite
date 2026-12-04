@@ -6825,3 +6825,58 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) opacit
   .evprint .muted { color: #666 !important; }
 
 }
+
+/* ---------------------------------------------------------------- videos (Resources → Videos) */
+.res-tile--videos { text-decoration: none; color: var(--text); border-color: color-mix(in srgb, var(--cobalt) 45%, var(--line)); }
+.vid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--s-l); }
+.vid-card {
+  display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--line);
+  border-radius: var(--r-xl); overflow: hidden; color: var(--text); text-decoration: none;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.vid-card:hover { border-color: var(--cobalt); box-shadow: var(--el-4); }
+.vid-card__thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: #0d1117; }
+.vid-card__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vid-card__dur, .vid-card__off {
+  position: absolute; bottom: 6px; padding: 1px 6px; border-radius: var(--r); font-size: var(--t-caption2);
+  font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.72);
+}
+.vid-card__dur { right: 6px; }
+.vid-card__off { left: 6px; background: #ce4a5b; }
+.vid-card__body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; }
+.vid-card__title { font-size: var(--t-body1); line-height: 1.3; }
+.vid-card__meta { font-size: var(--t-caption1); color: var(--text-dim); }
+
+.vid-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--s-l); max-width: 46rem; }
+.vid-choice__btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 20px; text-align: left;
+  background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-xl); color: var(--text);
+  font: inherit; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease;
+}
+.vid-choice__btn:hover { border-color: var(--cobalt); box-shadow: var(--el-4); }
+.vid-choice__btn:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.vid-choice__name { font-size: var(--t-subtitle1); font-weight: 700; }
+.vid-choice__hint { font-size: var(--t-caption1); color: var(--text-dim); }
+.vid-choice__icon { font-size: 1.1rem; color: var(--cobalt); line-height: 1; }
+
+.vid-review { max-width: 52rem; display: flex; flex-direction: column; gap: var(--s-m); margin-top: var(--s-m); }
+.vid-review__player video, .vid-player video {
+  display: block; width: 100%; max-height: 70vh; background: #000; border-radius: var(--r-xl);
+}
+.vid-review__facts { margin: 0; font-size: var(--t-caption1); }
+.vid-note { margin: 0; font-size: var(--t-caption1); color: var(--warn); }
+.vid-attest { display: flex; gap: 10px; align-items: flex-start; font-size: var(--t-body1); line-height: 1.45; }
+.vid-attest input { margin-top: 3px; }
+
+.vid-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--s-xxl); align-items: start; }
+@media (max-width: 900px) { .vid-layout { grid-template-columns: 1fr; } }
+.vid-side { display: flex; flex-direction: column; gap: var(--s-l); }
+.vid-panel { background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px 16px; display: flex; flex-direction: column; gap: var(--s-s); align-items: flex-start; }
+.vid-panel h2 { font-size: var(--t-subtitle2); margin: 0; }
+.vid-link { width: 100%; font: inherit; font-size: var(--t-caption1); padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunk); color: var(--text); }
+.vid-actions { display: flex; flex-wrap: wrap; gap: var(--s-s); }
+.vid-hint { margin: 0; font-size: var(--t-caption1); }
+.vid-desc { margin: 0; white-space: pre-wrap; font-size: var(--t-body1); }
+.vid-edit { display: flex; flex-direction: column; gap: var(--s-s); width: 100%; }
+.vid-confirm p { margin: 0 0 var(--s-s); font-size: var(--t-body1); }
+.vid-danger { background: #ce4a5b; border-color: #ce4a5b; }

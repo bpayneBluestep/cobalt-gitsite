@@ -11,6 +11,9 @@ import Explorer from './routes/Explorer'
 import UnderConstruction from './routes/UnderConstruction'
 import Resources from './routes/Resources'
 import ArtifactPage from './routes/ArtifactPage'
+import Videos from './routes/Videos'
+import VideoNew from './routes/VideoNew'
+import VideoPage from './routes/VideoPage'
 import NoAccess from './routes/NoAccess'
 import LoginGate from './routes/LoginGate'
 import RefusalGate from './routes/RefusalGate'
@@ -388,6 +391,9 @@ function Shell() {
             {/* Resources: the artifact library. Everyone can see it — the section's
                 value is that nobody has to wonder whether they're allowed to look. */}
             <Route path="/resources" element={<Guarded needs="viewResources" what="Resources"><Resources /></Guarded>} />
+            <Route path="/resources/videos" element={<Guarded needs="viewResources" what="Videos"><Videos /></Guarded>} />
+            <Route path="/resources/videos/new" element={<Guarded needs="viewResources" what="New video"><VideoNew /></Guarded>} />
+            <Route path="/resources/videos/:id" element={<Guarded needs="viewResources" what="This video"><VideoPage /></Guarded>} />
             <Route path="/resources/:id" element={<Guarded needs="viewResources" what="This artifact"><ArtifactPage /></Guarded>} />
             <Route path="/schema" element={<Guarded needs="viewSchema" what="The schema explorer"><Explorer /></Guarded>} />
             <Route

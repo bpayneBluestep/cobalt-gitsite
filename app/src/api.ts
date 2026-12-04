@@ -3768,3 +3768,44 @@ export const applyTicketTemplate = (payload: {
   dryRun?: boolean
 }): Promise<ApplyResult & { dryRun?: boolean; plan?: ApplyPlan }> =>
   maestroPost('applyTicketTemplate', payload)
+
+// ---------------------------------------------------------------- videos (Resources → Videos)
+
+/** One video in Resources → Videos. `watchUrl` is the public, no-login page. */
+export interface VideoCard {
+  id: string
+  title: string
+  description: string
+  status: 'public' | 'off'
+  token: string
+  watchUrl: string
+  /** The thumbnail through the public route: what email snippets and link previews use. */
+  thumbPublicUrl: string
+  /** Signed-in /download/ URLs, for the app's own player and cards. */
+  fileUrl: string
+  thumbUrl: string
+  mime: string
+  size: number
+  duration: number
+  ownerId: string
+  ownerName: string
+  createdAt: string
+  canManage: boolean
+}
+
+export const getVideos = (): Promise<{ videos: VideoCard[]; count: number; maxBytes: number }> =>
+  maestroGet('videos')
+
+export const getVideo = (id: string): Promise<{ video: VideoCard; maxBytes: number }> =>
+  maestroGet('video', { id })
+
+export const createVideo = (payload: {
+  title: string; description: string; noClientData: boolean
+  videoBase64: string; videoMime: string; thumbBase64: string; duration: number
+}): Promise<{ video: VideoCard }> => maestroPost('createVideo', payload)
+
+export const updateVideo = (payload: { id: string; title?: string; description?: string; status?: 'public' | 'off' }):
+  Promise<{ video: VideoCard }> => maestroPost('updateVideo', payload)
+
+export const deleteVideo = (id: string): Promise<{ deleted: string }> =>
+  maestroPost('deleteVideo', { id })
