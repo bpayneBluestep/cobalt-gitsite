@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ApiError, deleteVideo, formatBytes, getVideo, updateVideo, type VideoCard } from '../api'
-import { formatClock } from '../lib/recorder'
+import { ApiError, deleteVideo, formatBytes, getVideo, updateVideo, updateVideoThumb, type VideoCard } from '../api'
+import { blobToBase64, formatClock } from '../lib/recorder'
+import { imageToThumbnail } from '../lib/thumbnail'
 import { videoDate } from './Videos'
 
 /*
@@ -63,6 +64,26 @@ export default function VideoPage() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // A replacement thumbnail: the picked image, rendered the way it will be saved.
+  const [thumbFile, setThumbFile] = useState<File | null>(null)
+  const [thumbPlay, setThumbPlay] = useState(true)
+  const [thumbPreview, setThumbPreview] = useState<{ blob: Blob; url: string } | null>(null)
+  const thumbInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!thumbFile) { setThumbPreview(null); return }
+    let url = ''
+    let live = true
+    imageToThumbnail(thumbFile, thumbPlay)
+      .then(blob => { if (!live) return; url = URL.createObjectURL(blob); setThumbPreview({ blob, url }) })
+      .catch(err => { if (live) { setThumbFile(null); setFailure((err as Error).message) } })
+    return () => { live = false; if (url) URL.revokeObjectURL(url) }
+  }, [thumbFile, thumbPlay])
+
+  async function saveThumb(v: VideoCard) {
+    if (!thumbPreview) return
+    if (await act(async () => updateVideoThumb(v.id, await blobToBase64(thumbPreview.blob)))) setThumbFile(null)
+  }
 
   const load = useCallback(() => {
     getVideo(id)
@@ -73,14 +94,16 @@ export default function VideoPage() {
 
   function flash(what: string) { setCopied(what); window.setTimeout(() => setCopied(''), 2000) }
 
-  async function act(fn: () => Promise<{ video: VideoCard }>) {
+  async function act(fn: () => Promise<{ video: VideoCard }>): Promise<boolean> {
     setBusy(true); setFailure('')
     try {
       const { video } = await fn()
       setState({ phase: 'ready', video })
       setEditing(false)
+      return true
     } catch (err) {
-      setFailure(err instanceof ApiError ? err.message : String(err))
+      setFailure(err instanceof ApiError ? err.message : (err as Error)?.message || String(err))
+      return false
     } finally { setBusy(false) }
   }
 
@@ -163,6 +186,33 @@ export default function VideoPage() {
               </button>
             )}
           </section>
+
+          {v.canManage && (
+            <section className="vid-panel">
+              <h2>Thumbnail</h2>
+              <img className="vid-thumb" src={thumbPreview ? thumbPreview.url : v.thumbUrl} alt="" />
+              {!thumbFile ? (
+                <>
+                  <button type="button" className="btn btn--sm btn--ghost" disabled={busy}
+                    onClick={() => thumbInput.current?.click()}>Use my own image</button>
+                  <p className="muted vid-hint">Shown in emails, link previews and before the video plays. It’s cropped to fit 16:9.</p>
+                </>
+              ) : (
+                <>
+                  <label className="vid-attest">
+                    <input type="checkbox" checked={thumbPlay} onChange={e => setThumbPlay(e.target.checked)} />
+                    <span>Add a play button</span>
+                  </label>
+                  <div className="vid-actions">
+                    <button type="button" className="btn btn--sm" disabled={busy || !thumbPreview} onClick={() => saveThumb(v)}>Save thumbnail</button>
+                    <button type="button" className="btn btn--sm btn--ghost" disabled={busy} onClick={() => setThumbFile(null)}>Cancel</button>
+                  </div>
+                </>
+              )}
+              <input ref={thumbInput} type="file" hidden accept="image/*"
+                onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setFailure(''); setThumbFile(f) } }} />
+            </section>
+          )}
 
           <section className="vid-panel">
             <h2>Details</h2>

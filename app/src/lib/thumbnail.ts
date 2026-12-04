@@ -109,3 +109,26 @@ export async function makeThumbnail(video: Blob): Promise<Thumbnail> {
     URL.revokeObjectURL(url)
   }
 }
+
+/**
+ * A person's own image as a video thumbnail: cover-fit to 1280x720 (16:9, what the
+ * cards, the player poster and link previews expect), play button optional, JPEG.
+ * Anything the browser can decode works: PNG, JPEG, WebP, GIF (first frame), HEIC on Safari.
+ */
+export async function imageToThumbnail(file: Blob, playButton: boolean): Promise<Blob> {
+  let bitmap: ImageBitmap
+  try { bitmap = await createImageBitmap(file) }
+  catch { throw new Error('That file isn’t an image this browser can open. Try a PNG or JPG.') }
+  const c = document.createElement('canvas')
+  c.width = MAX_W; c.height = MAX_H
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#0d1117'
+  ctx.fillRect(0, 0, MAX_W, MAX_H)
+  const scale = Math.max(MAX_W / bitmap.width, MAX_H / bitmap.height)
+  const w = bitmap.width * scale
+  const h = bitmap.height * scale
+  ctx.drawImage(bitmap, (MAX_W - w) / 2, (MAX_H - h) / 2, w, h)
+  bitmap.close()
+  if (playButton) drawPlay(ctx, MAX_W, MAX_H)
+  return toJpeg(c)
+}

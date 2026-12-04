@@ -3809,3 +3809,6 @@ export const updateVideo = (payload: { id: string; title?: string; description?:
 
 export const deleteVideo = (id: string): Promise<{ deleted: string }> =>
   maestroPost('deleteVideo', { id })
+
+export const updateVideoThumb = (id: string, thumbBase64: string): Promise<{ video: VideoCard }> =>
+  maestroPost('updateVideoThumb', { id, thumbBase64 })
