@@ -3812,3 +3812,7 @@ export const deleteVideo = (id: string): Promise<{ deleted: string }> =>
 
 export const updateVideoThumb = (id: string, thumbBase64: string): Promise<{ video: VideoCard }> =>
   maestroPost('updateVideoThumb', { id, thumbBase64 })
+
+/** Swap a saved video's file for an edited one (a trim). The token, and so the public link, stays. */
+export const replaceVideoFile = (payload: { id: string; videoBase64: string; videoMime: string; duration: number }):
+  Promise<{ video: VideoCard }> => maestroPost('replaceVideoFile', payload)

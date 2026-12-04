@@ -6,6 +6,8 @@ import {
   REC_MAX_MS, startRecording, type Recording, type RecResult,
 } from '../lib/recorder'
 import { makeThumbnail } from '../lib/thumbnail'
+import { trimSupported, trimVideo } from '../lib/trim'
+import TrimEditor from '../components/TrimEditor'
 
 /*
  * New video: record the screen (the ticket recorder, on its smoother `public` profile)
@@ -38,6 +40,8 @@ export default function VideoNew() {
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
   const recordingRef = useRef<Recording | null>(null)
+  const [trimming, setTrimming] = useState(false)
+  const [trimProgress, setTrimProgress] = useState<number | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   // Leaving mid-recording must not leave the screen shared.
@@ -100,7 +104,19 @@ export default function VideoNew() {
   }
 
   function discard() {
-    setClip(null); setWarn(''); setFailure(''); setNoClientData(false)
+    setClip(null); setWarn(''); setFailure(''); setNoClientData(false); setTrimming(false)
+  }
+
+  async function applyTrim(start: number, end: number) {
+    if (!clip) return
+    setFailure(''); setBusy('Trimming…'); setTrimProgress(0)
+    try {
+      const out = await trimVideo(clip.blob, clip.mime, start, end, setTrimProgress)
+      setClip({ ...clip, blob: out.blob, mime: out.mime })
+      setTrimming(false)
+    } catch (err) {
+      setFailure((err as Error)?.message || String(err))
+    } finally { setBusy(''); setTrimProgress(null) }
   }
 
   async function save(e: React.FormEvent) {
@@ -172,8 +188,16 @@ export default function VideoNew() {
       {clip && (
         <form className="editcard vid-review" onSubmit={save}>
           <div className="vid-review__player">
-            {clipUrl && <video src={clipUrl} controls playsInline preload="metadata" />}
+            {clipUrl && (trimming
+              ? <TrimEditor src={clipUrl} busy={!!busy} progress={trimProgress}
+                  onApply={applyTrim} onCancel={() => setTrimming(false)} />
+              : <video src={clipUrl} controls playsInline preload="metadata" />)}
           </div>
+          {!trimming && trimSupported() && (
+            <button type="button" className="linkbtn vid-trim-link" disabled={!!busy} onClick={() => setTrimming(true)}>
+              Trim the beginning or end
+            </button>
+          )}
           <p className="muted vid-review__facts">
             {clip.source === 'upload' ? clip.name : 'Screen recording'} · {formatBytes(clip.blob.size)}
             {clip.noSound && <> · <span className="vid-note">no microphone was picked up, so it has no sound</span></>}
@@ -199,7 +223,7 @@ export default function VideoNew() {
           <div className="editcard__foot">
             <span className="editcard__status">{busy || (!noClientData ? 'Tick the box above to save.' : 'It gets a public link as soon as it saves.')}</span>
             <button type="button" className="btn btn--ghost" disabled={!!busy} onClick={discard}>Discard</button>
-            <button type="submit" className="btn" disabled={!!busy || !title.trim() || !noClientData}>Save video</button>
+            <button type="submit" className="btn" disabled={!!busy || trimming || !title.trim() || !noClientData}>Save video</button>
           </div>
         </form>
       )}

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ApiError, deleteVideo, formatBytes, getVideo, updateVideo, updateVideoThumb, type VideoCard } from '../api'
+import { ApiError, deleteVideo, formatBytes, getVideo, replaceVideoFile, updateVideo, updateVideoThumb, type VideoCard } from '../api'
 import { blobToBase64, formatClock } from '../lib/recorder'
 import { imageToThumbnail } from '../lib/thumbnail'
+import { trimSupported, trimVideo } from '../lib/trim'
+import TrimEditor from '../components/TrimEditor'
 import { videoDate } from './Videos'
 
 /*
@@ -69,6 +71,8 @@ export default function VideoPage() {
   const [thumbPlay, setThumbPlay] = useState(true)
   const [thumbPreview, setThumbPreview] = useState<{ blob: Blob; url: string } | null>(null)
   const thumbInput = useRef<HTMLInputElement>(null)
+  const [trimming, setTrimming] = useState(false)
+  const [trimProgress, setTrimProgress] = useState<number | null>(null)
 
   useEffect(() => {
     if (!thumbFile) { setThumbPreview(null); return }
@@ -105,6 +109,19 @@ export default function VideoPage() {
       setFailure(err instanceof ApiError ? err.message : (err as Error)?.message || String(err))
       return false
     } finally { setBusy(false) }
+  }
+
+  /** Cut the saved video and upload the result in its place; the public link stays the same. */
+  async function applyTrim(v: VideoCard, start: number, end: number) {
+    setTrimProgress(0)
+    const ok = await act(async () => {
+      const res = await fetch(v.fileUrl, { credentials: 'include' })
+      if (!res.ok) throw new Error(`Could not read the video (HTTP ${res.status}).`)
+      const out = await trimVideo(await res.blob(), v.mime, start, end, setTrimProgress)
+      return replaceVideoFile({ id: v.id, videoBase64: await blobToBase64(out.blob), videoMime: out.mime, duration: out.duration })
+    })
+    setTrimProgress(null)
+    if (ok) setTrimming(false)
   }
 
   async function remove(v: VideoCard) {
@@ -150,9 +167,19 @@ export default function VideoPage() {
 
       <div className="vid-layout">
         <div className="vid-player">
-          {v.fileUrl
-            ? <video src={v.fileUrl} poster={v.thumbUrl || undefined} controls playsInline preload="metadata" onLoadedMetadata={fixUnknownDuration} />
-            : <p className="muted">The video file is missing.</p>}
+          {!v.fileUrl ? <p className="muted">The video file is missing.</p>
+            : trimming
+              ? <>
+                  <TrimEditor src={v.fileUrl} busy={busy} progress={trimProgress} applyLabel="Trim and save"
+                    onApply={(s, e) => applyTrim(v, s, e)} onCancel={() => setTrimming(false)} />
+                  <p className="muted vid-hint">This replaces the video. The cut parts are gone for good, and the public link stays the same.</p>
+                </>
+              : <video key={v.fileUrl} src={v.fileUrl} poster={v.thumbUrl || undefined} controls playsInline preload="metadata" onLoadedMetadata={fixUnknownDuration} />}
+          {v.canManage && v.fileUrl && !trimming && trimSupported() && (
+            <button type="button" className="linkbtn vid-trim-link" disabled={busy} onClick={() => setTrimming(true)}>
+              Trim the beginning or end
+            </button>
+          )}
         </div>
 
         <aside className="vid-side">
