@@ -126,6 +126,9 @@ const CAPABILITY_LABELS: Record<Capability, string> = {
   manageClientAccess: 'Leadership or Client Success',
 }
 
+const CANONICAL_HOST = 'cobalt.bluestep.net'
+const STALE_INVITE_HOST = 'cobalt-beh.bluestep.net'
+
 function Shell() {
   const { loading, error, signedOut, refusal, can, roles, reload, setRefusal } = useSession()
 
@@ -137,6 +140,17 @@ function Shell() {
    * implies there is something behind it. Checking `loading` first is what stops an
    * authenticated user seeing the sign-in form flash before their session arrives.
    */
+  /*
+   * cobalt-beh.bluestep.net is the "Cobalt - Behavioral" site, the only Cobalt site in the
+   * Behavioral unit, so it is where invite sign-ups land. It does not get the GitHub
+   * deploys (cobalt.bluestep.net is a separate site), so it only ever shows the waiting
+   * page: anyone who already holds roles is sent on to the real Cobalt.
+   */
+  if (!loading && !signedOut && roles.length > 0 && window.location.hostname === STALE_INVITE_HOST) {
+    window.location.replace('https://' + CANONICAL_HOST + '/')
+    return null
+  }
+
   if (loading) {
     return (
       <div className="boot">

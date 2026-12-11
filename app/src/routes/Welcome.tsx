@@ -24,8 +24,10 @@ export default function Welcome() {
       </header>
       <div className="noaccess">
         <p className="noaccess__fix">
-          Once someone in Leadership finishes your setup, signing in here takes you straight
-          to Cobalt. If it has been a while, ask them to finish it on Settings → Users.
+          Once someone in Leadership finishes your setup, sign in at{' '}
+          <a className="inlink" href="https://cobalt.bluestep.net/">cobalt.bluestep.net</a>{' '}
+          with the username and password you just made. If it has been a while, ask them to
+          finish it on Settings → Users.
         </p>
         <p className="noaccess__go">
           <a className="uc__link" href={logoutUrl()}>Sign out</a>
