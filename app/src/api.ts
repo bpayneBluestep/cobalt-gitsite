@@ -2834,6 +2834,101 @@ export const createUser = (
   note: string
 }> => maestroPost('createUser', { fields })
 
+// ------------------------------------------------------------- settings: staff invites
+// Sending goes to /b/cobaltInvites, a separate run-as-super endpoint (the platform only
+// lets named admins invite; this one checks Leadership itself). It is a mutating endpoint,
+// so every request carries a fresh CSRF token. Everything else is on the Maestro.
+
+const INVITES_URL = '/b/cobaltInvites'
+
+async function invitesPost(action: string, payload: Record<string, unknown>): Promise<any> {
+  let res: Response
+  try {
+    const tokenRes = await fetch(CSRF_URL, { credentials: 'include', cache: 'no-store' })
+    const token = tokenRes.ok ? (await tokenRes.text()).trim() : ''
+    res = await fetch(INVITES_URL, {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'b6p-csrf-token': token },
+      body: JSON.stringify({ action, ...payload }),
+    })
+  } catch {
+    throw new ApiError('Could not reach Cobalt Invites. Check your connection.', { code: 'NETWORK' })
+  }
+  return handle(res)
+}
+
+export type StaffInviteStatus = 'PENDING' | 'EXPIRED' | 'NEEDS_SETUP' | 'SET_UP' | 'CANCELLED'
+
+export interface StaffInvite {
+  email: string
+  firstName: string
+  lastName: string
+  jobTitle: string
+  department: string
+  employmentType: string
+  roles: string[]
+  invitedByName: string
+  /** ISO instants; '' when unset. */
+  sentAt: string
+  expiresAt: string
+  resentCount: number
+  setupAt: string
+  setupRecordId: string
+  cancelledAt: string
+  /** The login that signed up with this address, when exactly one did. */
+  accountId: string
+  accountName: string
+  accounts: number
+  /** A login now uses this address (also true for a cancelled invite whose link was used). */
+  signedUp: boolean
+  status: StaffInviteStatus
+  note?: string
+  warnings?: string[]
+}
+
+export interface StaffInviteList {
+  staffRoles: string[]
+  total: number
+  rows: StaffInvite[]
+}
+
+export interface StaffInviteWrite {
+  email: string
+  firstName: string
+  lastName: string
+  roles: string[]
+  department?: string
+  jobTitle?: string
+  employmentType?: string
+}
+
+/** Emails a BlueStep sign-up link (14 days). Refused ACCOUNT_EXISTS when the address already has a login. */
+export const sendStaffInvite = (fields: StaffInviteWrite): Promise<StaffInvite> =>
+  invitesPost('invite', { ...fields })
+
+/** A new link and a fresh 14 days; the old link stops working. */
+export const resendStaffInvite = (email: string): Promise<StaffInvite> =>
+  invitesPost('resend', { email })
+
+export const getStaffInvites = (): Promise<StaffInviteList> => maestroGet('staffInvites')
+
+/** Marks it cancelled. The emailed link still works, but whoever uses it gets no access. */
+export const cancelStaffInvite = (email: string): Promise<StaffInvite> =>
+  maestroPost('cancelStaffInvite', { email })
+
+/** Only for a cancelled or expired invite. */
+export const discardStaffInvite = (email: string): Promise<{ email: string; discarded: boolean }> =>
+  maestroPost('discardStaffInvite', { email })
+
+/** Makes the signed-up account Cobalt staff with the invite's roles. `note` says what landed. */
+export const finishStaffSetup = (email: string): Promise<User & {
+  categoriesAttached: string[]
+  needsStaffCategory: boolean
+  note: string
+}> => maestroPost('finishStaffSetup', { email })
+
 // ------------------------------------------------------------- account owner
 // One open stint (no `to`) is the current owner; the closed ones are the history.
 

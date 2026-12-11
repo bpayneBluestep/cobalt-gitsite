@@ -1,4 +1,4 @@
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import Clients from './routes/Clients'
 import ClientTickets from './routes/ClientTickets'
@@ -15,6 +15,7 @@ import Videos from './routes/Videos'
 import VideoNew from './routes/VideoNew'
 import VideoPage from './routes/VideoPage'
 import NoAccess from './routes/NoAccess'
+import Welcome from './routes/Welcome'
 import LoginGate from './routes/LoginGate'
 import RefusalGate from './routes/RefusalGate'
 import CrmDashboard from './routes/CrmDashboard'
@@ -204,7 +205,8 @@ function Shell() {
           that the gate and the boot states are above.
         */}
         {roles.length === 0 ? (
-          <NoAccess what="Cobalt" />
+          // Mostly a newly invited person waiting for Finish setup (cobalt-user-invites).
+          <Welcome />
         ) : (
           <Routes>
             {/* Only the unbuilt sections get a placeholder. A built one keeps its nav
@@ -232,6 +234,8 @@ function Shell() {
                 "not for you" screen the moment they sign in.
             */}
             <Route path="/" element={<Home />} />
+            {/* The sign-up page's Continue lands here; anyone with roles goes on to Home. */}
+            <Route path="/welcome" element={<Navigate to="/" replace />} />
 
             <Route path="/crm" element={<Guarded needs="viewDeals" what="CRM"><CrmDashboard /></Guarded>} />
             <Route path="/crm/pipeline" element={<Guarded needs="viewDeals" what="The pipeline"><CrmPipeline /></Guarded>} />

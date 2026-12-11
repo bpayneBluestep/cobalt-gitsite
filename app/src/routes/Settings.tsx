@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ApiError, getUsers, updateEmployee, setSupervisor, createUser,
+  ApiError, getUsers, updateEmployee, setSupervisor,
   DEPARTMENTS, EMPLOYMENT_TYPES, STAFF_ROLES,
   type User, type UserList, type EmployeeFieldKey, type EmployeeWrite,
 } from '../api'
 import { Link } from 'react-router-dom'
 import OutlookSettingsPanel from '../components/OutlookSettingsPanel'
 import TicketTemplatesPanel from '../components/TicketTemplatesPanel'
+import InvitesPanel from '../components/InvitesPanel'
 import PhoneInput from '../components/PhoneInput'
 import { isPhoneOk } from '../lib/phone'
 import { useSession } from '../session'
@@ -25,10 +26,10 @@ import { useSession } from '../session'
  * act, not a stray click on a row. Unticking "Currently employed" removes every role at
  * once, because each role's query also requires it.
  *
- * One honest limit, stated on the page rather than buried: adding someone creates their
- * person record, NOT a BlueStep login. The scripting API cannot mint credentials, so an
- * account still has to be issued from the platform's own tooling. Saying so is better
- * than letting someone add a person and wonder why they cannot sign in.
+ * New people are INVITED (InvitesPanel, Leadership only): the platform emails them a
+ * sign-up link, they make their own login, and Finish setup makes them staff. The old
+ * "Add person" form created a record with no login and is gone from the UI; the
+ * `createUser` action still exists on the Maestro.
  */
 
 type State =
@@ -91,7 +92,7 @@ export default function Settings() {
 
   const [state, setState] = useState<State>({ phase: 'loading' })
   const [includeFormer, setIncludeFormer] = useState(true)
-  const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
@@ -147,18 +148,6 @@ export default function Settings() {
       employed: draft.employed, notes: draft.notes,
       // Always sent, so clearing the last role actually removes it.
       roles: draft.roles,
-    }
-    if (editing === 'new') {
-      const first = draft.firstName.trim()
-      const last = draft.lastName.trim()
-      if (!first || !last) {
-        setFailure('A new person needs both a first and a last name.')
-        return
-      }
-      run('save', createUser({ ...fields, firstName: first, lastName: last }),
-        // The endpoint's own account of what landed and what did not, not ours.
-        made => `${first} ${last} added. ${made?.note || 'They still need a login.'}`)
-      return
     }
     run('save', updateEmployee(editing as string, fields), 'Employee details saved.')
   }
@@ -231,6 +220,8 @@ export default function Settings() {
         </div>
       )}
 
+      {mayGrant && <InvitesPanel onPeopleChanged={() => load(includeFormer)} />}
+
       {d && (
         <>
           <div className="pipebar">
@@ -244,12 +235,6 @@ export default function Settings() {
                   onChange={e => setIncludeFormer(e.target.checked)} />
                 <span>Include people who have left</span>
               </label>
-              {mayEdit && (
-                <button type="button" className="btn btn--sm" disabled={!!busy}
-                  onClick={() => { setEditing('new'); setDraft(EMPTY) }}>
-                  <span aria-hidden="true">+</span> Add person
-                </button>
-              )}
             </div>
           </div>
 
@@ -266,33 +251,10 @@ export default function Settings() {
           {editing && (
             <div className="editcard">
               <div className="editcard__head">
-                <h2>{editing === 'new' ? 'New person' : 'Employee details'}</h2>
-                <p className="note">
-                  {editing === 'new'
-                    ? 'This creates the person record only. A BlueStep login has to be issued from the platform’s account tooling: the scripting API cannot mint credentials.'
-                    : 'Type a phone number as digits. It formats itself.'}
-                </p>
+                <h2>Employee details</h2>
+                <p className="note">Type a phone number as digits. It formats itself.</p>
               </div>
               <div className="efgrid">
-                {editing === 'new' && (
-                  <>
-                    <div className="ef">
-                      <label htmlFor="u-first">
-                        First name<span className="ef__req" aria-hidden="true">*</span>
-                      </label>
-                      <input id="u-first" type="text" value={draft.firstName} autoFocus
-                        autoComplete="off"
-                        onChange={e => setDraft(x => ({ ...x, firstName: e.target.value }))} />
-                    </div>
-                    <div className="ef">
-                      <label htmlFor="u-last">
-                        Last name<span className="ef__req" aria-hidden="true">*</span>
-                      </label>
-                      <input id="u-last" type="text" value={draft.lastName} autoComplete="off"
-                        onChange={e => setDraft(x => ({ ...x, lastName: e.target.value }))} />
-                    </div>
-                  </>
-                )}
                 <div className="ef">
                   <label htmlFor="u-title">Job title</label>
                   <input id="u-title" type="text" value={draft.jobTitle} autoComplete="off"
@@ -374,7 +336,7 @@ export default function Settings() {
                 </button>
                 <button type="button" className="btn" onClick={save}
                   disabled={!!busy || !isPhoneOk(draft.workPhone)}>
-                  {editing === 'new' ? 'Add person' : 'Save details'}
+                  Save details
                 </button>
               </div>
             </div>
@@ -476,9 +438,8 @@ export default function Settings() {
           </div>
 
           <p className="panel__foot">
-            A person here is both a Staff and a User record. Adding one creates the record,
-            both categories, and its employment details: issuing the BlueStep login is a
-            separate step in the platform’s account tooling, which no script can do.
+            A person here is both a Staff and a User record. New people are invited above:
+            they create their own login from the email, then Finish setup makes them staff.
             Roles take effect on the platform as soon as they are saved.
           </p>
         </>
